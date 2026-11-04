@@ -1008,6 +1008,10 @@ void main() {
 
     expect(find.text('修改课程表'), findsOneWidget);
     expect(
+      find.byKey(const ValueKey('edit-academic-import-button')),
+      findsOneWidget,
+    );
+    expect(
       tester
           .widget<TextField>(find.byKey(const ValueKey('import-name-field')))
           .controller!

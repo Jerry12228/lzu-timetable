@@ -111,6 +111,7 @@ Manual import:
 
 Android academic import:
 
+- The existing-schedule editor also offers academic import on Android. Recognition updates only its draft and auto-previews with hidden HTML; saving re-imports into the same schedule ID. Preserve draft metadata and explicit week-count extensions, expanding the week count when new courses require it. Cancelling recognition leaves the draft unchanged.
 - Android uses an embedded WebView for `教务系统导入` and starts from `https://jwk.lzu.edu.cn/academic/student/currcourse/currcourse.jsdo`.
 - The WebView must follow SSO redirects. Users log in and select/query the desired 学年学期 themselves.
 - After the user taps recognition, capture the current DOM HTML internally, hide the captured HTML from the UI, auto-preview the recognized schedule, and continue through the same save path as manual import.

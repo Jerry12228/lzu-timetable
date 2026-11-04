@@ -4,8 +4,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../models/schedule_models.dart';
+import '../services/academic_course_page_recognizer.dart';
 import '../services/semester_importer.dart';
 import '../services/timetable_repository.dart';
+import 'academic_system_import.dart';
 import 'timetable_grid.dart';
 import 'week_selector.dart';
 
@@ -22,6 +24,7 @@ class ImportSchedulePage extends StatefulWidget {
     this.initialCourseHtml,
     this.hideCourseHtml = false,
     this.autoPreview = false,
+    this.academicSystemImportRouteBuilder = createAcademicSystemImportRoute,
   });
 
   final List<String> existingDisplayNames;
@@ -34,6 +37,8 @@ class ImportSchedulePage extends StatefulWidget {
   final String? initialCourseHtml;
   final bool hideCourseHtml;
   final bool autoPreview;
+  final Route<RecognizedAcademicCoursePage> Function()
+  academicSystemImportRouteBuilder;
 
   bool get isEditing => editingSemesterId != null;
 
@@ -52,10 +57,15 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
   String? _errorMessage;
   bool _isPickingFile = false;
   bool _isSaving = false;
+  bool _isImportingAcademic = false;
+  late bool _hideCourseHtml;
+  String? _notice;
 
   @override
   void initState() {
     super.initState();
+    _hideCourseHtml = widget.hideCourseHtml;
+    _notice = widget.initialNotice;
     _nameController.text = widget.initialDisplayName ?? '';
     final initialDate = widget.initialTermStartDate;
     if (initialDate != null) {
@@ -141,7 +151,21 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (!widget.hideCourseHtml)
+                  if (widget.isEditing && isAcademicSystemImportSupported) ...[
+                    OutlinedButton.icon(
+                      key: const ValueKey('edit-academic-import-button'),
+                      onPressed:
+                          _isSaving || _isPickingFile || _isImportingAcademic
+                          ? null
+                          : _importFromAcademicSystem,
+                      icon: const Icon(Icons.account_balance_outlined),
+                      label: const Text('教务系统导入'),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('识别后自动预览，保存修改后更新当前课程表。'),
+                    const SizedBox(height: 14),
+                  ],
+                  if (!_hideCourseHtml)
                     TextField(
                       key: const ValueKey('import-html-field'),
                       controller: _htmlController,
@@ -161,7 +185,7 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      if (!widget.hideCourseHtml)
+                      if (!_hideCourseHtml)
                         OutlinedButton.icon(
                           onPressed: _isPickingFile ? null : _pickHtmlFile,
                           icon: const Icon(Icons.upload_file),
@@ -192,7 +216,7 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
                 ],
               ),
             ),
-            if (widget.initialNotice case final notice?) ...[
+            if (_notice case final notice?) ...[
               const SizedBox(height: 14),
               _MessageBanner(message: notice, isError: false),
             ],
@@ -235,6 +259,47 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
     );
     if (selected != null) {
       _dateController.text = _formatDate(selected);
+    }
+  }
+
+  Future<void> _importFromAcademicSystem() async {
+    setState(() => _isImportingAcademic = true);
+    try {
+      final recognized = await Navigator.of(
+        context,
+      ).push(widget.academicSystemImportRouteBuilder());
+      if (recognized == null || !mounted) {
+        return;
+      }
+      final imported = SemesterImporter.parseCourseHtml(
+        semesterId: widget.editingSemesterId!,
+        displayName: _nameController.text.trim(),
+        termStartDate: null,
+        courseHtml: recognized.courseHtml,
+      );
+      _htmlController.text = recognized.courseHtml;
+      final monday = recognized.firstWeekMonday;
+      if (_dateController.text.trim().isEmpty && monday != null) {
+        _dateController.text = _formatDate(monday);
+      }
+      final weekCount = int.tryParse(_weekCountController.text.trim());
+      if (_weekCountController.text.trim().isEmpty ||
+          (weekCount != null && weekCount < imported.lastScheduledWeek)) {
+        _weekCountController.text = imported.lastScheduledWeek.toString();
+      }
+      setState(() {
+        _hideCourseHtml = true;
+        _notice = recognized.firstWeekMondayLookupNotice;
+      });
+      _previewHtml(allowMissingStartDate: true, allowExistingName: true);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _errorMessage = _messageForError(error));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isImportingAcademic = false);
+      }
     }
   }
 
@@ -294,6 +359,7 @@ class _ImportSchedulePageState extends State<ImportSchedulePage> {
       _errorMessage = null;
     });
     try {
+      _validatedDisplayName();
       final hasValidPreview =
           preview != null && _previewKey == _currentInputKey;
       final semester = hasValidPreview
