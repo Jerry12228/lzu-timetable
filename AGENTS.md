@@ -79,6 +79,9 @@ Keep parsing and persistence independent from Flutter widgets. Widgets should ca
 - Highlight today only in the weekday/date header cell for the displayed week. Do not highlight course cells, section cells, or the top-left corner cell.
 - Imported course overrides match only by immutable `课程号 + 课程序号`. If an imported course disappears after re-import, its override must not affect unrelated courses.
 - Manual courses use stable local keys. They must not pretend to have teaching-system course numbers unless the user explicitly supplies compatible data.
+- Recycle bins belong to individual schedules. Imported course deletion marks the local override version; manual course deletion marks the base version. Preserve saved metadata, teachers, and sessions when deleting or restoring, and restore by clearing only `isDeleted`, never by clearing the entire override.
+- Re-import must retain imported deletion markers. Deleted imported courses missing from the latest source remain in the recycle bin with a source-missing explanation; block restoration until the same immutable import key returns. Only deleted manual courses may be permanently deleted, after user confirmation.
+- Deleting saved course sessions creates per-course recycle records only when the editor is saved. Restoring a session merges its original week, weekday, sections and location into the current course version without reverting other edits; block it while the parent course is deleted or absent from the latest import. Deleting a course permanently cascades its session recycle records.
 - Untimed courses are valid model data but are not rendered in the weekly timetable grid.
 - Schedule display names are unique after `trim()`. Do not allow two schedules with the same trimmed name.
 
@@ -97,6 +100,7 @@ Keep parsing and persistence independent from Flutter widgets. Widgets should ca
 - Week selection for course editing should use a dedicated picker/sub-dialog when it would otherwise consume too much page space.
 - Period selection should use compact period buttons, not a long dropdown. Selected period buttons are highlighted; do not add redundant checkmarks.
 - Course schedule creation, editing, deletion, and import entry points belong in `管理课程表`. The home timetable is primarily for viewing and quick cell-based course creation.
+- Each schedule in `管理课程表` has a `回收站` entry. Distinguish imported and manual courses, refresh the bin and schedule after mutations, and keep recovery and permanent-deletion actions usable on desktop and narrow mobile screens.
 - On mobile, the top-right menu owns secondary actions, including management. Semester selection should remain a selector rather than expanding every schedule into the menu.
 
 ## Import Behavior
@@ -129,6 +133,8 @@ Web import:
 
 - Schedule storage uses Drift/SQLite on Android and SQLite/WASM on Web. `shared_preferences` is only for lightweight preferences such as theme mode.
 - This schema intentionally starts fresh and does not read or migrate legacy schedule JSON. Do not add a compatibility reader or migration path unless a later requirement explicitly requests one.
+- Existing Drift databases must migrate without losing relational data. Schema version 2 reuses existing version deletion flags and replaces only `effective_course_versions` to honor deleted manual base versions. Version 1 manual courses already hard-deleted cannot be recovered; existing imported deletion markers remain recoverable.
+- Schema version 3 adds `deleted_sessions` without changing existing records. Sessions removed before this version have no recycle records and cannot be restored from the recycle bin.
 - `TimetableRepository` owns transactions, duplicate-name checks, aggregate CRUD, re-import matching, and effective model assembly.
 - Keep imported base data and local override versions separate. Re-import updates only base versions and preserves overrides matched by immutable `课程号 + 课程序号`.
 - Parser period mappings and runtime section definitions are hardcoded program data and must not be stored in the database.
@@ -143,6 +149,7 @@ Use focused tests that match the risk of the change.
 - Repository tests should verify relational round trips, absence of raw HTML and period tables, `weekCount`, manual courses, imported course keys, re-import behavior, and customization overlays.
 - Date/week tests should cover first Monday boundaries, final Sunday boundaries, before/after clamping, overlap selection, and header-only today highlighting.
 - Repository tests should cover save, restore, search, edit, delete, duplicate names, cascading deletes, and transaction rollback.
+- Recycle-bin tests must cover a frozen version 1 database upgrade and reopening, preserved local overrides and sessions, manual soft deletion, imported re-import deletion retention, missing sources, schedule/key isolation, and confirmed manual permanent deletion with cascading cleanup. Include desktop and 390x844 widget coverage for entry, recovery, source-missing restrictions, confirmation, refresh, and overflow absence.
 - Import-flow widget tests should cover required metadata, duplicate names, optional preview, direct confirmation, auto-preview from academic recognition, and hidden HTML behavior.
 - Course editing tests should cover metadata edits, adding sections, deleting selected sections, deleting a course, and limits based on effective week count.
 - Shared timetable tests should cover desktop and narrow mobile layouts, week switching, empty-cell add, detail opening, course card name/location, grid-line suppression through cards, and overflow absence.

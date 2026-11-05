@@ -246,11 +246,23 @@ class TimetableRepository {
       if (courseRow == null) {
         throw StateError('课程不存在：${customization.courseId}');
       }
-      if (courseRow.origin == _manualOrigin && customization.isDeleted) {
-        await (database.delete(
-          database.courses,
-        )..where((row) => row.id.equals(courseRow.id))).go();
+      if (customization.isDeleted) {
+        await _markCourseDeleted(courseRow);
         return;
+      }
+      for (final session in customization.deletedSessions) {
+        await database
+            .into(database.deletedSessions)
+            .insert(
+              DeletedSessionsCompanion.insert(
+                courseId: courseRow.id,
+                week: session.week,
+                weekday: session.weekday,
+                startSection: session.startSection,
+                endSection: session.endSection,
+                location: session.location,
+              ),
+            );
       }
       final kind = courseRow.origin == _manualOrigin
           ? _baseVersion
@@ -321,6 +333,202 @@ class TimetableRepository {
         .go();
   }
 
+  Future<List<DeletedCourse>> loadDeletedCourses(int semesterId) async {
+    return database.transaction(() async {
+      final rows =
+          await (database.select(database.courses)
+                ..where((row) => row.scheduleId.equals(semesterId))
+                ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+              .get();
+      final deleted = <DeletedCourse>[];
+      for (final row in rows) {
+        final version = await _effectiveVersion(row.id);
+        if (version.isDeleted) {
+          deleted.add(
+            DeletedCourse(
+              course: await _loadCourse(row, version),
+              sourcePresent: row.sourcePresent,
+            ),
+          );
+        }
+      }
+      return deleted;
+    });
+  }
+
+  Future<List<DeletedSession>> loadDeletedSessions(int semesterId) async {
+    return database.transaction(() async {
+      final courses = await (database.select(
+        database.courses,
+      )..where((row) => row.scheduleId.equals(semesterId))).get();
+      final result = <DeletedSession>[];
+      for (final row in courses) {
+        final entries =
+            await (database.select(database.deletedSessions)
+                  ..where((item) => item.courseId.equals(row.id))
+                  ..orderBy([(item) => OrderingTerm.asc(item.id)]))
+                .get();
+        if (entries.isEmpty) continue;
+        final version = await _effectiveVersion(row.id);
+        final course = await _loadCourse(row, version);
+        for (final entry in entries) {
+          result.add(
+            DeletedSession(
+              id: entry.id,
+              course: course,
+              canRestore:
+                  !version.isDeleted &&
+                  (row.origin == _manualOrigin || row.sourcePresent),
+              session: CourseSession(
+                week: entry.week,
+                weekday: entry.weekday,
+                startSection: entry.startSection,
+                endSection: entry.endSection,
+                location: entry.location,
+              ),
+            ),
+          );
+        }
+      }
+      return result;
+    });
+  }
+
+  Future<void> restoreSession({
+    required int semesterId,
+    required int sessionId,
+  }) async {
+    await database.transaction(() async {
+      final entry = await (database.select(
+        database.deletedSessions,
+      )..where((item) => item.id.equals(sessionId))).getSingleOrNull();
+      if (entry == null) throw StateError('节次不存在');
+      final row = await _courseInSchedule(semesterId, entry.courseId);
+      final version = await _effectiveVersion(row.id);
+      if (version.isDeleted) throw StateError('请先恢复所属课程');
+      if (row.origin == _importedOrigin && !row.sourcePresent) {
+        throw StateError('课程已不在最新教务导入结果中，请重新导入后恢复');
+      }
+      final course = await _loadCourse(row, version);
+      final session = CourseSession(
+        week: entry.week,
+        weekday: entry.weekday,
+        startSection: entry.startSection,
+        endSection: entry.endSection,
+        location: entry.location,
+      );
+      final sessions = [...course.sessions];
+      if (!sessions.any(
+        (s) =>
+            s.week == session.week &&
+            s.weekday == session.weekday &&
+            s.startSection == session.startSection &&
+            s.endSection == session.endSection &&
+            s.location == session.location,
+      )) {
+        sessions.add(session);
+      }
+      await _writeVersion(
+        courseId: row.id,
+        kind: row.origin == _manualOrigin ? _baseVersion : _overrideVersion,
+        metadata: CourseMetadata.fromCourse(course),
+        sessions: sessions,
+        isDeleted: false,
+        now: DateTime.now().toUtc(),
+      );
+      await (database.delete(
+        database.deletedSessions,
+      )..where((item) => item.id.equals(sessionId))).go();
+    });
+  }
+
+  Future<void> restoreCourse({
+    required int semesterId,
+    required int courseId,
+  }) async {
+    await database.transaction(() async {
+      final row = await _courseInSchedule(semesterId, courseId);
+      final version = await _effectiveVersion(courseId);
+      if (!version.isDeleted) throw StateError('课程不在回收站中');
+      if (row.origin == _importedOrigin && !row.sourcePresent) {
+        throw StateError('课程已不在最新教务导入结果中，请重新导入包含该课程的课表后恢复');
+      }
+      // Restore only the flag, preserving local metadata and all relations.
+      await (database.update(
+        database.courseVersions,
+      )..where((item) => item.id.equals(version.id))).write(
+        CourseVersionsCompanion(
+          isDeleted: const Value(false),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    });
+  }
+
+  Future<void> permanentlyDeleteManualCourse({
+    required int semesterId,
+    required int courseId,
+  }) async {
+    await database.transaction(() async {
+      final row = await _courseInSchedule(semesterId, courseId);
+      if (row.origin != _manualOrigin) throw StateError('教务导入课程不能彻底删除');
+      if (!(await _effectiveVersion(courseId)).isDeleted) {
+        throw StateError('请先将课程移入回收站');
+      }
+      await (database.delete(database.courses)..where(
+            (item) =>
+                item.id.equals(courseId) & item.scheduleId.equals(semesterId),
+          ))
+          .go();
+    });
+  }
+
+  Future<CourseRow> _courseInSchedule(int semesterId, int courseId) async {
+    final row =
+        await (database.select(database.courses)..where(
+              (item) =>
+                  item.id.equals(courseId) & item.scheduleId.equals(semesterId),
+            ))
+            .getSingleOrNull();
+    if (row == null) throw StateError('课程不存在：$courseId');
+    return row;
+  }
+
+  Future<CourseVersionRow> _effectiveVersion(int courseId) async {
+    final versions =
+        await (database.select(database.courseVersions)
+              ..where((version) => version.courseId.equals(courseId))
+              ..orderBy([(version) => OrderingTerm.desc(version.kind)]))
+            .get();
+    if (versions.isEmpty) throw StateError('课程 $courseId 缺少版本');
+    return versions.first;
+  }
+
+  Future<void> _markCourseDeleted(CourseRow row) async {
+    final effective = await _effectiveVersion(row.id);
+    if (effective.isDeleted) return;
+    if (row.origin == _importedOrigin && effective.kind == _baseVersion) {
+      final course = await _loadCourse(row, effective);
+      await _writeVersion(
+        courseId: row.id,
+        kind: _overrideVersion,
+        metadata: CourseMetadata.fromCourse(course),
+        sessions: course.sessions,
+        isDeleted: true,
+        now: DateTime.now().toUtc(),
+      );
+    } else {
+      await (database.update(
+        database.courseVersions,
+      )..where((version) => version.id.equals(effective.id))).write(
+        CourseVersionsCompanion(
+          isDeleted: const Value(true),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    }
+  }
+
   Future<Semester> _loadSemester(ScheduleRow scheduleRow) async {
     final courseRows =
         await (database.select(database.courses)
@@ -334,70 +542,9 @@ class TimetableRepository {
             .get();
     final courses = <Course>[];
     for (final row in courseRows) {
-      final versions = await (database.select(
-        database.courseVersions,
-      )..where((version) => version.courseId.equals(row.id))).get();
-      CourseVersionRow? base;
-      CourseVersionRow? local;
-      for (final version in versions) {
-        if (version.kind == _baseVersion) base = version;
-        if (version.kind == _overrideVersion) local = version;
-      }
-      if (base == null) throw StateError('课程 ${row.id} 缺少基础版本');
-      if (local?.isDeleted == true) continue;
-      final effective = local ?? base;
-      final teachers =
-          await (database.select(database.courseTeachers)
-                ..where((teacher) => teacher.versionId.equals(effective.id))
-                ..orderBy([(teacher) => OrderingTerm.asc(teacher.position)]))
-              .get();
-      final meetings =
-          await (database.select(database.courseMeetings)
-                ..where((meeting) => meeting.versionId.equals(effective.id))
-                ..orderBy([(meeting) => OrderingTerm.asc(meeting.position)]))
-              .get();
-      final sessions = <CourseSession>[];
-      for (final meeting in meetings) {
-        final weeks =
-            await (database.select(database.meetingWeeks)
-                  ..where((week) => week.meetingId.equals(meeting.id))
-                  ..orderBy([(week) => OrderingTerm.asc(week.week)]))
-                .get();
-        for (final week in weeks) {
-          sessions.add(
-            CourseSession(
-              week: week.week,
-              weekday: meeting.weekday,
-              startSection: meeting.startSection,
-              endSection: meeting.endSection,
-              location: meeting.location,
-            ),
-          );
-        }
-      }
-      sessions.sort(_compareSessions);
-      courses.add(
-        Course(
-          id: row.id,
-          origin: row.origin == _manualOrigin
-              ? CourseOrigin.manual
-              : CourseOrigin.imported,
-          courseCode: row.courseCode,
-          sequence: row.sequence,
-          name: effective.name,
-          teachers: [for (final teacher in teachers) teacher.name],
-          credits: effective.credits,
-          selectionType: effective.selectionType,
-          assessment: effective.assessment,
-          examNature: effective.examNature,
-          deferredExam: effective.deferredExam,
-          material: effective.material,
-          courseDetailLink: row.courseDetailLink,
-          teachingRecordLink: row.teachingRecordLink,
-          processScoreLink: row.processScoreLink,
-          sessions: sessions,
-        ),
-      );
+      final effective = await _effectiveVersion(row.id);
+      if (effective.isDeleted) continue;
+      courses.add(await _loadCourse(row, effective));
     }
     return Semester(
       id: scheduleRow.id,
@@ -405,6 +552,59 @@ class TimetableRepository {
       termStartDate: DateTime.parse(scheduleRow.firstMonday),
       courses: courses,
       weekCount: scheduleRow.configuredWeekCount,
+    );
+  }
+
+  Future<Course> _loadCourse(CourseRow row, CourseVersionRow effective) async {
+    final teachers =
+        await (database.select(database.courseTeachers)
+              ..where((teacher) => teacher.versionId.equals(effective.id))
+              ..orderBy([(teacher) => OrderingTerm.asc(teacher.position)]))
+            .get();
+    final meetings =
+        await (database.select(database.courseMeetings)
+              ..where((meeting) => meeting.versionId.equals(effective.id))
+              ..orderBy([(meeting) => OrderingTerm.asc(meeting.position)]))
+            .get();
+    final sessions = <CourseSession>[];
+    for (final meeting in meetings) {
+      final weeks =
+          await (database.select(database.meetingWeeks)
+                ..where((week) => week.meetingId.equals(meeting.id))
+                ..orderBy([(week) => OrderingTerm.asc(week.week)]))
+              .get();
+      for (final week in weeks) {
+        sessions.add(
+          CourseSession(
+            week: week.week,
+            weekday: meeting.weekday,
+            startSection: meeting.startSection,
+            endSection: meeting.endSection,
+            location: meeting.location,
+          ),
+        );
+      }
+    }
+    sessions.sort(_compareSessions);
+    return Course(
+      id: row.id,
+      origin: row.origin == _manualOrigin
+          ? CourseOrigin.manual
+          : CourseOrigin.imported,
+      courseCode: row.courseCode,
+      sequence: row.sequence,
+      name: effective.name,
+      teachers: [for (final teacher in teachers) teacher.name],
+      credits: effective.credits,
+      selectionType: effective.selectionType,
+      assessment: effective.assessment,
+      examNature: effective.examNature,
+      deferredExam: effective.deferredExam,
+      material: effective.material,
+      courseDetailLink: row.courseDetailLink,
+      teachingRecordLink: row.teachingRecordLink,
+      processScoreLink: row.processScoreLink,
+      sessions: sessions,
     );
   }
 

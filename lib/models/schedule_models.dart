@@ -160,6 +160,28 @@ class Course {
   }
 }
 
+class DeletedCourse {
+  const DeletedCourse({required this.course, required this.sourcePresent});
+
+  final Course course;
+  final bool sourcePresent;
+
+  bool get canRestore => course.isManual || sourcePresent;
+}
+
+class DeletedSession {
+  const DeletedSession({
+    required this.id,
+    required this.course,
+    required this.session,
+    required this.canRestore,
+  });
+  final int id;
+  final Course course;
+  final CourseSession session;
+  final bool canRestore;
+}
+
 class CourseMetadata {
   const CourseMetadata({
     required this.name,
@@ -223,6 +245,7 @@ class CourseCustomization {
     required this.metadata,
     required this.sessions,
     this.isDeleted = false,
+    this.deletedSessions = const [],
   });
 
   factory CourseCustomization.fromCourse(Course course) => CourseCustomization(
@@ -242,6 +265,7 @@ class CourseCustomization {
   final CourseMetadata metadata;
   final List<CourseSession> sessions;
   final bool isDeleted;
+  final List<CourseSession> deletedSessions;
 }
 
 class ScheduledCourse {

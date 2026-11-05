@@ -2819,6 +2819,469 @@ class MeetingWeeksCompanion extends UpdateCompanion<MeetingWeekRow> {
   }
 }
 
+class $DeletedSessionsTable extends DeletedSessions
+    with TableInfo<$DeletedSessionsTable, DeletedSessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeletedSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _courseIdMeta = const VerificationMeta(
+    'courseId',
+  );
+  @override
+  late final GeneratedColumn<int> courseId = GeneratedColumn<int>(
+    'course_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES courses (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _weekMeta = const VerificationMeta('week');
+  @override
+  late final GeneratedColumn<int> week = GeneratedColumn<int>(
+    'week',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekdayMeta = const VerificationMeta(
+    'weekday',
+  );
+  @override
+  late final GeneratedColumn<int> weekday = GeneratedColumn<int>(
+    'weekday',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startSectionMeta = const VerificationMeta(
+    'startSection',
+  );
+  @override
+  late final GeneratedColumn<int> startSection = GeneratedColumn<int>(
+    'start_section',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endSectionMeta = const VerificationMeta(
+    'endSection',
+  );
+  @override
+  late final GeneratedColumn<int> endSection = GeneratedColumn<int>(
+    'end_section',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    courseId,
+    week,
+    weekday,
+    startSection,
+    endSection,
+    location,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deleted_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeletedSessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('course_id')) {
+      context.handle(
+        _courseIdMeta,
+        courseId.isAcceptableOrUnknown(data['course_id']!, _courseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_courseIdMeta);
+    }
+    if (data.containsKey('week')) {
+      context.handle(
+        _weekMeta,
+        week.isAcceptableOrUnknown(data['week']!, _weekMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekMeta);
+    }
+    if (data.containsKey('weekday')) {
+      context.handle(
+        _weekdayMeta,
+        weekday.isAcceptableOrUnknown(data['weekday']!, _weekdayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekdayMeta);
+    }
+    if (data.containsKey('start_section')) {
+      context.handle(
+        _startSectionMeta,
+        startSection.isAcceptableOrUnknown(
+          data['start_section']!,
+          _startSectionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startSectionMeta);
+    }
+    if (data.containsKey('end_section')) {
+      context.handle(
+        _endSectionMeta,
+        endSection.isAcceptableOrUnknown(data['end_section']!, _endSectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endSectionMeta);
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeletedSessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeletedSessionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      courseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}course_id'],
+      )!,
+      week: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}week'],
+      )!,
+      weekday: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekday'],
+      )!,
+      startSection: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_section'],
+      )!,
+      endSection: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_section'],
+      )!,
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      )!,
+    );
+  }
+
+  @override
+  $DeletedSessionsTable createAlias(String alias) {
+    return $DeletedSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class DeletedSessionRow extends DataClass
+    implements Insertable<DeletedSessionRow> {
+  final int id;
+  final int courseId;
+  final int week;
+  final int weekday;
+  final int startSection;
+  final int endSection;
+  final String location;
+  const DeletedSessionRow({
+    required this.id,
+    required this.courseId,
+    required this.week,
+    required this.weekday,
+    required this.startSection,
+    required this.endSection,
+    required this.location,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['course_id'] = Variable<int>(courseId);
+    map['week'] = Variable<int>(week);
+    map['weekday'] = Variable<int>(weekday);
+    map['start_section'] = Variable<int>(startSection);
+    map['end_section'] = Variable<int>(endSection);
+    map['location'] = Variable<String>(location);
+    return map;
+  }
+
+  DeletedSessionsCompanion toCompanion(bool nullToAbsent) {
+    return DeletedSessionsCompanion(
+      id: Value(id),
+      courseId: Value(courseId),
+      week: Value(week),
+      weekday: Value(weekday),
+      startSection: Value(startSection),
+      endSection: Value(endSection),
+      location: Value(location),
+    );
+  }
+
+  factory DeletedSessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeletedSessionRow(
+      id: serializer.fromJson<int>(json['id']),
+      courseId: serializer.fromJson<int>(json['courseId']),
+      week: serializer.fromJson<int>(json['week']),
+      weekday: serializer.fromJson<int>(json['weekday']),
+      startSection: serializer.fromJson<int>(json['startSection']),
+      endSection: serializer.fromJson<int>(json['endSection']),
+      location: serializer.fromJson<String>(json['location']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'courseId': serializer.toJson<int>(courseId),
+      'week': serializer.toJson<int>(week),
+      'weekday': serializer.toJson<int>(weekday),
+      'startSection': serializer.toJson<int>(startSection),
+      'endSection': serializer.toJson<int>(endSection),
+      'location': serializer.toJson<String>(location),
+    };
+  }
+
+  DeletedSessionRow copyWith({
+    int? id,
+    int? courseId,
+    int? week,
+    int? weekday,
+    int? startSection,
+    int? endSection,
+    String? location,
+  }) => DeletedSessionRow(
+    id: id ?? this.id,
+    courseId: courseId ?? this.courseId,
+    week: week ?? this.week,
+    weekday: weekday ?? this.weekday,
+    startSection: startSection ?? this.startSection,
+    endSection: endSection ?? this.endSection,
+    location: location ?? this.location,
+  );
+  DeletedSessionRow copyWithCompanion(DeletedSessionsCompanion data) {
+    return DeletedSessionRow(
+      id: data.id.present ? data.id.value : this.id,
+      courseId: data.courseId.present ? data.courseId.value : this.courseId,
+      week: data.week.present ? data.week.value : this.week,
+      weekday: data.weekday.present ? data.weekday.value : this.weekday,
+      startSection: data.startSection.present
+          ? data.startSection.value
+          : this.startSection,
+      endSection: data.endSection.present
+          ? data.endSection.value
+          : this.endSection,
+      location: data.location.present ? data.location.value : this.location,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletedSessionRow(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('week: $week, ')
+          ..write('weekday: $weekday, ')
+          ..write('startSection: $startSection, ')
+          ..write('endSection: $endSection, ')
+          ..write('location: $location')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    courseId,
+    week,
+    weekday,
+    startSection,
+    endSection,
+    location,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeletedSessionRow &&
+          other.id == this.id &&
+          other.courseId == this.courseId &&
+          other.week == this.week &&
+          other.weekday == this.weekday &&
+          other.startSection == this.startSection &&
+          other.endSection == this.endSection &&
+          other.location == this.location);
+}
+
+class DeletedSessionsCompanion extends UpdateCompanion<DeletedSessionRow> {
+  final Value<int> id;
+  final Value<int> courseId;
+  final Value<int> week;
+  final Value<int> weekday;
+  final Value<int> startSection;
+  final Value<int> endSection;
+  final Value<String> location;
+  const DeletedSessionsCompanion({
+    this.id = const Value.absent(),
+    this.courseId = const Value.absent(),
+    this.week = const Value.absent(),
+    this.weekday = const Value.absent(),
+    this.startSection = const Value.absent(),
+    this.endSection = const Value.absent(),
+    this.location = const Value.absent(),
+  });
+  DeletedSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int courseId,
+    required int week,
+    required int weekday,
+    required int startSection,
+    required int endSection,
+    required String location,
+  }) : courseId = Value(courseId),
+       week = Value(week),
+       weekday = Value(weekday),
+       startSection = Value(startSection),
+       endSection = Value(endSection),
+       location = Value(location);
+  static Insertable<DeletedSessionRow> custom({
+    Expression<int>? id,
+    Expression<int>? courseId,
+    Expression<int>? week,
+    Expression<int>? weekday,
+    Expression<int>? startSection,
+    Expression<int>? endSection,
+    Expression<String>? location,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (courseId != null) 'course_id': courseId,
+      if (week != null) 'week': week,
+      if (weekday != null) 'weekday': weekday,
+      if (startSection != null) 'start_section': startSection,
+      if (endSection != null) 'end_section': endSection,
+      if (location != null) 'location': location,
+    });
+  }
+
+  DeletedSessionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? courseId,
+    Value<int>? week,
+    Value<int>? weekday,
+    Value<int>? startSection,
+    Value<int>? endSection,
+    Value<String>? location,
+  }) {
+    return DeletedSessionsCompanion(
+      id: id ?? this.id,
+      courseId: courseId ?? this.courseId,
+      week: week ?? this.week,
+      weekday: weekday ?? this.weekday,
+      startSection: startSection ?? this.startSection,
+      endSection: endSection ?? this.endSection,
+      location: location ?? this.location,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (courseId.present) {
+      map['course_id'] = Variable<int>(courseId.value);
+    }
+    if (week.present) {
+      map['week'] = Variable<int>(week.value);
+    }
+    if (weekday.present) {
+      map['weekday'] = Variable<int>(weekday.value);
+    }
+    if (startSection.present) {
+      map['start_section'] = Variable<int>(startSection.value);
+    }
+    if (endSection.present) {
+      map['end_section'] = Variable<int>(endSection.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletedSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('week: $week, ')
+          ..write('weekday: $weekday, ')
+          ..write('startSection: $startSection, ')
+          ..write('endSection: $endSection, ')
+          ..write('location: $location')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2828,6 +3291,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CourseTeachersTable courseTeachers = $CourseTeachersTable(this);
   late final $CourseMeetingsTable courseMeetings = $CourseMeetingsTable(this);
   late final $MeetingWeeksTable meetingWeeks = $MeetingWeeksTable(this);
+  late final $DeletedSessionsTable deletedSessions = $DeletedSessionsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2839,6 +3305,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     courseTeachers,
     courseMeetings,
     meetingWeeks,
+    deletedSessions,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2876,6 +3343,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('meeting_weeks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'courses',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('deleted_sessions', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3266,6 +3740,26 @@ final class $$CoursesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$DeletedSessionsTable, List<DeletedSessionRow>>
+  _deletedSessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.deletedSessions,
+    aliasName: 'courses__id__deleted_sessions__course_id',
+  );
+
+  $$DeletedSessionsTableProcessedTableManager get deletedSessionsRefs {
+    final manager = $$DeletedSessionsTableTableManager(
+      $_db,
+      $_db.deletedSessions,
+    ).filter((f) => f.courseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _deletedSessionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CoursesTableFilterComposer
@@ -3371,6 +3865,31 @@ class $$CoursesTableFilterComposer
           }) => $$CourseVersionsTableFilterComposer(
             $db: $db,
             $table: $db.courseVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> deletedSessionsRefs(
+    Expression<bool> Function($$DeletedSessionsTableFilterComposer f) f,
+  ) {
+    final $$DeletedSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deletedSessions,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeletedSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.deletedSessions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3568,6 +4087,31 @@ class $$CoursesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> deletedSessionsRefs<T extends Object>(
+    Expression<T> Function($$DeletedSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$DeletedSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deletedSessions,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeletedSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.deletedSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CoursesTableTableManager
@@ -3583,7 +4127,11 @@ class $$CoursesTableTableManager
           $$CoursesTableUpdateCompanionBuilder,
           (CourseRow, $$CoursesTableReferences),
           CourseRow,
-          PrefetchHooks Function({bool scheduleId, bool courseVersionsRefs})
+          PrefetchHooks Function({
+            bool scheduleId,
+            bool courseVersionsRefs,
+            bool deletedSessionsRefs,
+          })
         > {
   $$CoursesTableTableManager(_$AppDatabase db, $CoursesTable table)
     : super(
@@ -3661,11 +4209,16 @@ class $$CoursesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({scheduleId = false, courseVersionsRefs = false}) {
+              ({
+                scheduleId = false,
+                courseVersionsRefs = false,
+                deletedSessionsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (courseVersionsRefs) db.courseVersions,
+                    if (deletedSessionsRefs) db.deletedSessions,
                   ],
                   addJoins:
                       <
@@ -3722,6 +4275,27 @@ class $$CoursesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (deletedSessionsRefs)
+                        await $_getPrefetchedData<
+                          CourseRow,
+                          $CoursesTable,
+                          DeletedSessionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CoursesTableReferences
+                              ._deletedSessionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CoursesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).deletedSessionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.courseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3742,7 +4316,11 @@ typedef $$CoursesTableProcessedTableManager =
       $$CoursesTableUpdateCompanionBuilder,
       (CourseRow, $$CoursesTableReferences),
       CourseRow,
-      PrefetchHooks Function({bool scheduleId, bool courseVersionsRefs})
+      PrefetchHooks Function({
+        bool scheduleId,
+        bool courseVersionsRefs,
+        bool deletedSessionsRefs,
+      })
     >;
 typedef $$CourseVersionsTableCreateCompanionBuilder =
     CourseVersionsCompanion Function({
@@ -5405,6 +5983,372 @@ typedef $$MeetingWeeksTableProcessedTableManager =
       MeetingWeekRow,
       PrefetchHooks Function({bool meetingId})
     >;
+typedef $$DeletedSessionsTableCreateCompanionBuilder =
+    DeletedSessionsCompanion Function({
+      Value<int> id,
+      required int courseId,
+      required int week,
+      required int weekday,
+      required int startSection,
+      required int endSection,
+      required String location,
+    });
+typedef $$DeletedSessionsTableUpdateCompanionBuilder =
+    DeletedSessionsCompanion Function({
+      Value<int> id,
+      Value<int> courseId,
+      Value<int> week,
+      Value<int> weekday,
+      Value<int> startSection,
+      Value<int> endSection,
+      Value<String> location,
+    });
+
+final class $$DeletedSessionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $DeletedSessionsTable,
+          DeletedSessionRow
+        > {
+  $$DeletedSessionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CoursesTable _courseIdTable(_$AppDatabase db) =>
+      db.courses.createAlias('deleted_sessions__course_id__courses__id');
+
+  $$CoursesTableProcessedTableManager get courseId {
+    final $_column = $_itemColumn<int>('course_id')!;
+
+    final manager = $$CoursesTableTableManager(
+      $_db,
+      $_db.courses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_courseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DeletedSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $DeletedSessionsTable> {
+  $$DeletedSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get week => $composableBuilder(
+    column: $table.week,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startSection => $composableBuilder(
+    column: $table.startSection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endSection => $composableBuilder(
+    column: $table.endSection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CoursesTableFilterComposer get courseId {
+    final $$CoursesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableFilterComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeletedSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeletedSessionsTable> {
+  $$DeletedSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get week => $composableBuilder(
+    column: $table.week,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startSection => $composableBuilder(
+    column: $table.startSection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endSection => $composableBuilder(
+    column: $table.endSection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CoursesTableOrderingComposer get courseId {
+    final $$CoursesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableOrderingComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeletedSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeletedSessionsTable> {
+  $$DeletedSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get week =>
+      $composableBuilder(column: $table.week, builder: (column) => column);
+
+  GeneratedColumn<int> get weekday =>
+      $composableBuilder(column: $table.weekday, builder: (column) => column);
+
+  GeneratedColumn<int> get startSection => $composableBuilder(
+    column: $table.startSection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get endSection => $composableBuilder(
+    column: $table.endSection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  $$CoursesTableAnnotationComposer get courseId {
+    final $$CoursesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeletedSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeletedSessionsTable,
+          DeletedSessionRow,
+          $$DeletedSessionsTableFilterComposer,
+          $$DeletedSessionsTableOrderingComposer,
+          $$DeletedSessionsTableAnnotationComposer,
+          $$DeletedSessionsTableCreateCompanionBuilder,
+          $$DeletedSessionsTableUpdateCompanionBuilder,
+          (DeletedSessionRow, $$DeletedSessionsTableReferences),
+          DeletedSessionRow,
+          PrefetchHooks Function({bool courseId})
+        > {
+  $$DeletedSessionsTableTableManager(
+    _$AppDatabase db,
+    $DeletedSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeletedSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeletedSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeletedSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> courseId = const Value.absent(),
+                Value<int> week = const Value.absent(),
+                Value<int> weekday = const Value.absent(),
+                Value<int> startSection = const Value.absent(),
+                Value<int> endSection = const Value.absent(),
+                Value<String> location = const Value.absent(),
+              }) => DeletedSessionsCompanion(
+                id: id,
+                courseId: courseId,
+                week: week,
+                weekday: weekday,
+                startSection: startSection,
+                endSection: endSection,
+                location: location,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int courseId,
+                required int week,
+                required int weekday,
+                required int startSection,
+                required int endSection,
+                required String location,
+              }) => DeletedSessionsCompanion.insert(
+                id: id,
+                courseId: courseId,
+                week: week,
+                weekday: weekday,
+                startSection: startSection,
+                endSection: endSection,
+                location: location,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$DeletedSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({courseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (courseId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.courseId,
+                                referencedTable:
+                                    $$DeletedSessionsTableReferences
+                                        ._courseIdTable(db),
+                                referencedColumn:
+                                    $$DeletedSessionsTableReferences
+                                        ._courseIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DeletedSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeletedSessionsTable,
+      DeletedSessionRow,
+      $$DeletedSessionsTableFilterComposer,
+      $$DeletedSessionsTableOrderingComposer,
+      $$DeletedSessionsTableAnnotationComposer,
+      $$DeletedSessionsTableCreateCompanionBuilder,
+      $$DeletedSessionsTableUpdateCompanionBuilder,
+      (DeletedSessionRow, $$DeletedSessionsTableReferences),
+      DeletedSessionRow,
+      PrefetchHooks Function({bool courseId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5421,4 +6365,6 @@ class $AppDatabaseManager {
       $$CourseMeetingsTableTableManager(_db, _db.courseMeetings);
   $$MeetingWeeksTableTableManager get meetingWeeks =>
       $$MeetingWeeksTableTableManager(_db, _db.meetingWeeks);
+  $$DeletedSessionsTableTableManager get deletedSessions =>
+      $$DeletedSessionsTableTableManager(_db, _db.deletedSessions);
 }

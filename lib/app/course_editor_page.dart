@@ -30,6 +30,8 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
   final _materialController = TextEditingController();
   final _selectedSessionIndexes = <int>{};
   late List<CourseSession> _sessions;
+  late List<bool> _savedSessions;
+  final List<CourseSession> _deletedSessions = [];
 
   @override
   void initState() {
@@ -44,6 +46,7 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
     _deferredExamController.text = course.deferredExam;
     _materialController.text = course.material;
     _sessions = [...course.sessions];
+    _savedSessions = List.filled(_sessions.length, true, growable: true);
     _syncCourseLocation();
   }
 
@@ -290,6 +293,7 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
     setState(() {
       if (index == null) {
         _sessions.add(updated);
+        _savedSessions.add(false);
       } else {
         _sessions[index] = updated;
       }
@@ -307,6 +311,13 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
       return;
     }
     setState(() {
+      for (final index in _selectedSessionIndexes) {
+        if (_savedSessions[index]) _deletedSessions.add(_sessions[index]);
+      }
+      _savedSessions = [
+        for (var index = 0; index < _savedSessions.length; index++)
+          if (!_selectedSessionIndexes.contains(index)) _savedSessions[index],
+      ];
       _sessions = [
         for (var index = 0; index < _sessions.length; index++)
           if (!_selectedSessionIndexes.contains(index)) _sessions[index],
@@ -338,7 +349,7 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
   Future<void> _requestDeleteCourse() async {
     final shouldDelete = await _confirm(
       title: '删除课程',
-      message: '确定删除“${widget.course.name}”吗？删除后将不再显示在课表中。',
+      message: '确定删除“${widget.course.name}”吗？课程将移入回收站，可在“管理课程表”中恢复。',
     );
     if (shouldDelete && mounted) {
       Navigator.of(context).pop(CourseCustomization.deleted(widget.course));
@@ -391,6 +402,7 @@ class _CourseEditorPageState extends State<CourseEditorPage> {
           material: _materialController.text.trim(),
         ),
         sessions: List.unmodifiable(_sessions),
+        deletedSessions: List.unmodifiable(_deletedSessions),
       ),
     );
   }

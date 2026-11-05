@@ -4,6 +4,7 @@ import '../models/schedule_models.dart';
 import '../services/academic_course_page_recognizer.dart';
 import '../services/timetable_repository.dart';
 import 'academic_system_import.dart';
+import 'course_recycle_bin_page.dart';
 import 'import_schedule_page.dart';
 
 class CourseScheduleManagementResult {
@@ -116,9 +117,28 @@ class _CourseScheduleManagementPageState
                   entry: entry,
                   onEdit: () => _openEditor(entry: entry),
                   onDelete: () => _requestDelete(entry),
+                  onRecycleBin: () => _openRecycleBin(entry),
                 );
               },
             );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openRecycleBin(_ManagedSemester entry) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => CourseRecycleBinPage(
+          semester: entry.semester,
+          repository: widget.repository,
+          onChanged: () {
+            if (!mounted) return;
+            _changed = true;
+            setState(() {
+              _entriesFuture = _loadEntries();
+            });
           },
         ),
       ),
@@ -275,11 +295,13 @@ class _ScheduleListItem extends StatelessWidget {
     required this.entry,
     required this.onEdit,
     required this.onDelete,
+    required this.onRecycleBin,
   });
 
   final _ManagedSemester entry;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onRecycleBin;
 
   @override
   Widget build(BuildContext context) {
@@ -291,39 +313,56 @@ class _ScheduleListItem extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: ListTile(
-        title: Text(
-          semester.displayName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(
-            '${_formatDate(semester.termStartDate)}起 · ${semester.courses.length} 门课程',
-          ),
-        ),
-        trailing: SizedBox(
-          width: 96,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton(
-                key: ValueKey('edit-schedule-${semester.id}'),
-                tooltip: '修改课程表',
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            title: Text(
+              semester.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(
+                '${_formatDate(semester.termStartDate)}起 · ${semester.courses.length} 门课程',
               ),
-              IconButton(
-                key: ValueKey('delete-schedule-${semester.id}'),
-                tooltip: '删除课程表',
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline),
+            ),
+            trailing: SizedBox(
+              width: 96,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    key: ValueKey('edit-schedule-${semester.id}'),
+                    tooltip: '修改课程表',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                  IconButton(
+                    key: ValueKey('delete-schedule-${semester.id}'),
+                    tooltip: '删除课程表',
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: TextButton.icon(
+                key: ValueKey('recycle-bin-${semester.id}'),
+                onPressed: onRecycleBin,
+                icon: const Icon(Icons.restore_from_trash_outlined),
+                label: const Text('回收站'),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -638,6 +638,19 @@ void main() {
           course.sequence == source.sequence,
     );
     expect(updated.sessions, hasLength(source.sessions.length - 1));
+    final deleted = await repository.loadDeletedSessions(applied.id);
+    expect(deleted, hasLength(1));
+    expect(deleted.single.session.week, 2);
+    await _openManagementPage(tester);
+    await tester.tap(find.byKey(ValueKey('recycle-bin-${applied.id}')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已删除节次'), findsOneWidget);
+    await tester.tap(
+      find.byKey(ValueKey('restore-session-${deleted.single.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(await repository.loadDeletedSessions(applied.id), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('confirms before deleting an entire course', (tester) async {

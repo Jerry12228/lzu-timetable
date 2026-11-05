@@ -117,6 +117,18 @@ class MeetingWeeks extends Table {
   List<String> get customConstraints => ['CHECK (week > 0)'];
 }
 
+@DataClassName('DeletedSessionRow')
+class DeletedSessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get week => integer()();
+  IntColumn get weekday => integer()();
+  IntColumn get startSection => integer()();
+  IntColumn get endSection => integer()();
+  TextColumn get location => text()();
+}
+
 @DriftDatabase(
   tables: [
     Schedules,
@@ -125,13 +137,14 @@ class MeetingWeeks extends Table {
     CourseTeachers,
     CourseMeetings,
     MeetingWeeks,
+    DeletedSessions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -150,6 +163,15 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX meeting_week_idx ON meeting_weeks(week, meeting_id)',
       );
+    },
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        // Version 1 already stores deletion flags; retain every version and
+        // relation while teaching the view to hide deleted manual base versions.
+        await customStatement('DROP VIEW IF EXISTS effective_course_versions');
+        await _createEffectiveCourseView();
+      }
+      if (from < 3) await migrator.createTable(deletedSessions);
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -170,7 +192,7 @@ class AppDatabase extends _$AppDatabase {
       LEFT JOIN course_versions local_version
         ON local_version.course_id = c.id AND local_version.kind = 1
       WHERE (c.origin = 1 OR c.source_present = 1)
-        AND COALESCE(local_version.is_deleted, 0) = 0
+        AND COALESCE(local_version.is_deleted, base_version.is_deleted) = 0
     ''');
   }
 
