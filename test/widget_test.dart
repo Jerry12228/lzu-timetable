@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:lzu_timetable/app/course_schedule_app.dart';
 import 'package:lzu_timetable/app/import_schedule_page.dart';
 import 'package:lzu_timetable/app/week_selector.dart';
+import 'package:lzu_timetable/app/week_timetable_view.dart';
 import 'package:lzu_timetable/database/app_database.dart';
 import 'package:lzu_timetable/models/schedule_models.dart';
 import 'package:lzu_timetable/services/semester_importer.dart';
@@ -294,6 +295,50 @@ void main() {
     );
     expect(find.text('03-02'), findsOneWidget);
   });
+
+  for (final width in [390.0, 800.0, 1280.0]) {
+    testWidgets('home follows continuous week dragging at width $width', (
+      tester,
+    ) async {
+      await _pumpSchedule(tester, semester, size: Size(width, 900));
+      await _expectContinuousWeekDrag(tester, width);
+    });
+
+    testWidgets(
+      'import preview follows continuous week dragging at width $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ImportSchedulePage(
+              existingDisplayNames: const [],
+              repository: await _emptyRepository(),
+              initialDisplayName: '滑动预览',
+              initialTermStartDate: DateTime(2026, 2, 23),
+              initialCourseHtml: File(
+                'assets/raw/2025-2026-2-courses.html',
+              ).readAsStringSync(),
+              hideCourseHtml: true,
+              autoPreview: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byType(WeekTimetableView),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await _expectContinuousWeekDrag(tester, width);
+      },
+    );
+  }
 
   testWidgets('semester changes reveal the selected week on mobile', (
     tester,
@@ -1148,6 +1193,49 @@ Future<TimetableRepository> _pumpSchedule(
   );
   await tester.pumpAndSettle();
   return targetRepository;
+}
+
+Future<void> _expectContinuousWeekDrag(
+  WidgetTester tester,
+  double width,
+) async {
+  final view = find.byType(WeekTimetableView);
+  final strip = find.byKey(const ValueKey('week-timetable-scroll'));
+  final list = tester.widget<ListView>(strip);
+  final scroll = list.controller!;
+  final viewport = tester.getRect(strip);
+  final sectionColumn = find.byKey(const ValueKey('timetable-section-column'));
+  final pinnedRect = tester.getRect(sectionColumn);
+  final visible = viewport.intersect(
+    Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio),
+  );
+  final gesture = await tester.startGesture(visible.center);
+  await gesture.moveBy(const Offset(-24, 0));
+  final target = list.itemExtent! - viewport.width * 0.4;
+  await gesture.moveBy(Offset(-(target - scroll.offset), 0));
+  await tester.pump();
+  expect(scroll.offset, closeTo(target, 0.1));
+  expect(
+    tester.widget<WeekSelector>(find.byType(WeekSelector)).selectedWeek,
+    2,
+  );
+  expect(find.byKey(const ValueKey('timetable-week-1')), findsOneWidget);
+  expect(find.byKey(const ValueKey('timetable-week-2')), findsOneWidget);
+  expect(find.text('节次'), findsOneWidget);
+  expect(tester.getRect(sectionColumn), pinnedRect);
+  expect(find.byKey(const ValueKey('timetable-canvas')), findsOneWidget);
+  await gesture.up(timeStamp: const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  expect(scroll.offset, closeTo(target, 0.1));
+  expect(tester.getRect(view).left, greaterThanOrEqualTo(0));
+  expect(tester.getRect(view).right, lessThanOrEqualTo(width));
+  final unchanged = scroll.offset;
+  await tester.ensureVisible(find.byType(WeekSelector));
+  await tester.pumpAndSettle();
+  await tester.drag(find.byType(WeekSelector), const Offset(-200, 0));
+  await tester.pumpAndSettle();
+  expect(scroll.offset, unchanged);
+  expect(tester.takeException(), isNull);
 }
 
 Future<void> _enterValidImportForm(

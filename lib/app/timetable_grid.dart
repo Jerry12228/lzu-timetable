@@ -3,6 +3,39 @@ import 'package:flutter/material.dart';
 import '../models/schedule_models.dart';
 import '../models/timetable_sections.dart';
 
+class TimetableGridLayout {
+  TimetableGridLayout({
+    required double viewportWidth,
+    required bool compact,
+    required bool dated,
+  }) {
+    denseMobile = compact && viewportWidth < 600;
+    padding = denseMobile ? 4.0 : (compact ? 12.0 : 18.0);
+    leftWidth = denseMobile ? 42.0 : (compact ? 68.0 : 86.0);
+    final availableWidth = viewportWidth - padding * 2;
+    final minTableWidth =
+        leftWidth + (compact ? 124.0 : 138.0) * weekdays.length;
+    tableWidth = denseMobile || availableWidth > minTableWidth
+        ? availableWidth
+        : minTableWidth;
+    headerHeight = dated ? 58.0 : 44.0;
+  }
+
+  late final bool denseMobile;
+  late final double padding;
+  late final double leftWidth;
+  late final double tableWidth;
+  late final double headerHeight;
+  static const rowHeight = 62.0;
+
+  double get daysWidth => tableWidth - leftWidth;
+  double get dayWidth => daysWidth / weekdays.length;
+  double get tableHeight =>
+      headerHeight + rowHeight * TimetableSections.all.length;
+  double get width => tableWidth + padding * 2;
+  double get height => tableHeight + padding * 2;
+}
+
 class TimetableGrid extends StatelessWidget {
   const TimetableGrid({
     super.key,
@@ -13,6 +46,8 @@ class TimetableGrid extends StatelessWidget {
     this.onEmptyCellTap,
     this.weekDateRange,
     this.today,
+    this.layout,
+    this.scrollable = true,
   });
 
   final bool compact;
@@ -22,56 +57,46 @@ class TimetableGrid extends StatelessWidget {
   final ValueChanged<TimetableCellSelection>? onEmptyCellTap;
   final DateRange? weekDateRange;
   final DateTime? today;
-
-  static const _headerHeight = 44.0;
-  static const _datedHeaderHeight = 58.0;
-  static const _rowHeight = 62.0;
+  final TimetableGridLayout? layout;
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final denseMobile = compact && constraints.maxWidth < 600;
-        final padding = denseMobile ? 4.0 : (compact ? 12.0 : 18.0);
-        final leftWidth = denseMobile ? 42.0 : (compact ? 68.0 : 86.0);
-        final minDayWidth = compact ? 124.0 : 138.0;
-        final availableWidth = constraints.maxWidth - padding * 2;
-        final minTableWidth = leftWidth + minDayWidth * weekdays.length;
-        final tableWidth = denseMobile
-            ? availableWidth
-            : (availableWidth > minTableWidth ? availableWidth : minTableWidth);
-        final dayWidth = (tableWidth - leftWidth) / weekdays.length;
-        final headerHeight = weekDateRange == null
-            ? _headerHeight
-            : _datedHeaderHeight;
-        final tableHeight =
-            headerHeight + _rowHeight * _timetableSections.length;
-        final sectionTimes = _singleSectionTimes();
+        final metrics =
+            layout ??
+            TimetableGridLayout(
+              viewportWidth: constraints.maxWidth,
+              compact: compact,
+              dated: weekDateRange != null,
+            );
 
         final table = SizedBox(
           key: const ValueKey('timetable-canvas'),
-          width: tableWidth,
-          height: tableHeight,
+          width: metrics.tableWidth,
+          height: metrics.tableHeight,
           child: _TimetableCanvas(
-            leftWidth: leftWidth,
-            dayWidth: dayWidth,
-            headerHeight: headerHeight,
-            rowHeight: _rowHeight,
+            layout: metrics,
             scheduled: scheduled,
-            sectionTimes: sectionTimes,
             selectedWeek: selectedWeek,
             weekDateRange: weekDateRange,
             today: today,
-            dense: denseMobile,
             onCourseTap: onCourseTap,
             onEmptyCellTap: onEmptyCellTap,
           ),
         );
 
+        if (!scrollable) {
+          return Padding(
+            padding: EdgeInsets.all(metrics.padding),
+            child: table,
+          );
+        }
         return Scrollbar(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(padding),
-            child: denseMobile
+            padding: EdgeInsets.all(metrics.padding),
+            child: metrics.denseMobile
                 ? table
                 : Scrollbar(
                     notificationPredicate: (notification) =>
@@ -88,44 +113,195 @@ class TimetableGrid extends StatelessWidget {
   }
 }
 
+class TimetableSectionColumn extends StatelessWidget {
+  const TimetableSectionColumn({super.key, required this.layout});
+
+  final TimetableGridLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = _singleSectionTimes();
+    return SizedBox(
+      width: layout.leftWidth,
+      height: layout.tableHeight,
+      child: Stack(
+        children: [
+          _CornerCell(
+            width: layout.leftWidth,
+            height: layout.headerHeight,
+            dense: layout.denseMobile,
+          ),
+          for (var index = 0; index < _timetableSections.length; index++)
+            _SectionCell(
+              top: layout.headerHeight + index * TimetableGridLayout.rowHeight,
+              width: layout.leftWidth,
+              height: TimetableGridLayout.rowHeight,
+              label: _timetableSections[index].label,
+              time: times[_timetableSections[index].id],
+              dense: layout.denseMobile,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class TimetableWeekBody extends StatelessWidget {
+  const TimetableWeekBody({
+    super.key,
+    required this.layout,
+    required this.scheduled,
+    required this.selectedWeek,
+    required this.onCourseTap,
+    this.onEmptyCellTap,
+    this.weekDateRange,
+    this.today,
+  });
+
+  final TimetableGridLayout layout;
+  final List<ScheduledCourse> scheduled;
+  final int selectedWeek;
+  final void Function(Course course, CourseSession? session) onCourseTap;
+  final ValueChanged<TimetableCellSelection>? onEmptyCellTap;
+  final DateRange? weekDateRange;
+  final DateTime? today;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    key: const ValueKey('timetable-week-canvas'),
+    width: layout.daysWidth,
+    height: layout.tableHeight,
+    child: _TimetableCanvas(
+      layout: layout,
+      includeSections: false,
+      scheduled: scheduled,
+      selectedWeek: selectedWeek,
+      weekDateRange: weekDateRange,
+      today: today,
+      onCourseTap: onCourseTap,
+      onEmptyCellTap: onEmptyCellTap,
+    ),
+  );
+}
+
 class _TimetableCanvas extends StatelessWidget {
   const _TimetableCanvas({
-    required this.leftWidth,
-    required this.dayWidth,
-    required this.headerHeight,
-    required this.rowHeight,
+    required this.layout,
     required this.scheduled,
-    required this.sectionTimes,
     required this.selectedWeek,
     required this.weekDateRange,
     required this.today,
-    required this.dense,
     required this.onCourseTap,
     required this.onEmptyCellTap,
+    this.includeSections = true,
   });
 
-  final double leftWidth;
-  final double dayWidth;
-  final double headerHeight;
-  final double rowHeight;
+  final TimetableGridLayout layout;
+  final bool includeSections;
   final List<ScheduledCourse> scheduled;
-  final Map<String, _SectionTime> sectionTimes;
   final int? selectedWeek;
   final DateRange? weekDateRange;
   final DateTime? today;
-  final bool dense;
   final void Function(Course course, CourseSession? session) onCourseTap;
   final ValueChanged<TimetableCellSelection>? onEmptyCellTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final leftWidth = includeSections ? layout.leftWidth : 0.0;
+    final dayWidth = layout.dayWidth;
+    final headerHeight = layout.headerHeight;
+    const rowHeight = TimetableGridLayout.rowHeight;
+    final dense = layout.denseMobile;
     final courseInset = dense ? 2.0 : 4.0;
     final suppressedLineSegments = _suppressedLineSegmentsFor(
       scheduled: scheduled,
       dayWidth: dayWidth,
       courseInset: courseInset,
     );
+    final content = Stack(
+      children: [
+        if (includeSections)
+          Positioned(
+            left: 0,
+            top: 0,
+            width: leftWidth,
+            height: layout.tableHeight,
+            child: TimetableSectionColumn(layout: layout),
+          ),
+        for (var day = 0; day < weekdays.length; day++)
+          _HeaderCell(
+            key: ValueKey('timetable-header-${day + 1}'),
+            left: leftWidth + day * dayWidth,
+            width: dayWidth,
+            height: headerHeight,
+            label: weekdays[day],
+            date: weekDateRange?.start.add(Duration(days: day)),
+            isToday:
+                today != null &&
+                weekDateRange != null &&
+                DateUtils.isSameDay(
+                  weekDateRange!.start.add(Duration(days: day)),
+                  today,
+                ),
+            dense: dense,
+          ),
+        _GridLinesLayer(
+          left: leftWidth,
+          top: headerHeight,
+          width: dayWidth * weekdays.length,
+          height: rowHeight * _timetableSections.length,
+          dayWidth: dayWidth,
+          rowHeight: rowHeight,
+          backgroundColor: scheme.surface,
+          suppressedLineSegments: suppressedLineSegments,
+        ),
+        if (onEmptyCellTap != null && selectedWeek != null)
+          for (var day = 0; day < weekdays.length; day++)
+            for (
+              var section = 0;
+              section < _timetableSections.length;
+              section++
+            )
+              if (!_isCellOccupied(
+                scheduled: scheduled,
+                weekday: day + 1,
+                section: _timetableSections[section].id,
+              ))
+                _PositionedEmptyCell(
+                  key: ValueKey(
+                    'empty-cell-${day + 1}-${_timetableSections[section].id}',
+                  ),
+                  left: leftWidth + day * dayWidth,
+                  top: headerHeight + section * rowHeight,
+                  width: dayWidth,
+                  height: rowHeight,
+                  onTap: () => onEmptyCellTap!(
+                    TimetableCellSelection(
+                      week: selectedWeek!,
+                      weekday: day + 1,
+                      section: _timetableSections[section].id,
+                      date: weekDateRange?.start.add(Duration(days: day)),
+                    ),
+                  ),
+                ),
+        for (final item in scheduled)
+          if (_sectionSpanFor(item.session) case final span?)
+            _PositionedCourseBlock(
+              scheduled: item,
+              left:
+                  leftWidth +
+                  (item.session.weekday - 1) * dayWidth +
+                  courseInset,
+              top: headerHeight + span.startIndex * rowHeight + courseInset,
+              width: dayWidth - courseInset * 2,
+              height: span.length * rowHeight - courseInset * 2,
+              dense: dense,
+              onTap: () => onCourseTap(item.course, item.session),
+            ),
+      ],
+    );
+    if (!includeSections) return content;
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: DecoratedBox(
@@ -134,90 +310,7 @@ class _TimetableCanvas extends StatelessWidget {
           border: Border.all(color: scheme.outlineVariant),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Stack(
-          children: [
-            _CornerCell(width: leftWidth, height: headerHeight, dense: dense),
-            for (var day = 0; day < weekdays.length; day++)
-              _HeaderCell(
-                key: ValueKey('timetable-header-${day + 1}'),
-                left: leftWidth + day * dayWidth,
-                width: dayWidth,
-                height: headerHeight,
-                label: weekdays[day],
-                date: weekDateRange?.start.add(Duration(days: day)),
-                isToday:
-                    today != null &&
-                    weekDateRange != null &&
-                    DateUtils.isSameDay(
-                      weekDateRange!.start.add(Duration(days: day)),
-                      today,
-                    ),
-                dense: dense,
-              ),
-            for (var index = 0; index < _timetableSections.length; index++)
-              _SectionCell(
-                top: headerHeight + index * rowHeight,
-                width: leftWidth,
-                height: rowHeight,
-                label: _timetableSections[index].label,
-                time: sectionTimes[_timetableSections[index].id],
-                dense: dense,
-              ),
-            _GridLinesLayer(
-              left: leftWidth,
-              top: headerHeight,
-              width: dayWidth * weekdays.length,
-              height: rowHeight * _timetableSections.length,
-              dayWidth: dayWidth,
-              rowHeight: rowHeight,
-              backgroundColor: scheme.surface,
-              suppressedLineSegments: suppressedLineSegments,
-            ),
-            if (onEmptyCellTap != null && selectedWeek != null)
-              for (var day = 0; day < weekdays.length; day++)
-                for (
-                  var section = 0;
-                  section < _timetableSections.length;
-                  section++
-                )
-                  if (!_isCellOccupied(
-                    scheduled: scheduled,
-                    weekday: day + 1,
-                    section: _timetableSections[section].id,
-                  ))
-                    _PositionedEmptyCell(
-                      key: ValueKey(
-                        'empty-cell-${day + 1}-${_timetableSections[section].id}',
-                      ),
-                      left: leftWidth + day * dayWidth,
-                      top: headerHeight + section * rowHeight,
-                      width: dayWidth,
-                      height: rowHeight,
-                      onTap: () => onEmptyCellTap!(
-                        TimetableCellSelection(
-                          week: selectedWeek!,
-                          weekday: day + 1,
-                          section: _timetableSections[section].id,
-                          date: weekDateRange?.start.add(Duration(days: day)),
-                        ),
-                      ),
-                    ),
-            for (final item in scheduled)
-              if (_sectionSpanFor(item.session) case final span?)
-                _PositionedCourseBlock(
-                  scheduled: item,
-                  left:
-                      leftWidth +
-                      (item.session.weekday - 1) * dayWidth +
-                      courseInset,
-                  top: headerHeight + span.startIndex * rowHeight + courseInset,
-                  width: dayWidth - courseInset * 2,
-                  height: span.length * rowHeight - courseInset * 2,
-                  dense: dense,
-                  onTap: () => onCourseTap(item.course, item.session),
-                ),
-          ],
-        ),
+        child: content,
       ),
     );
   }

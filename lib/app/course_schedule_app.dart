@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'course_editor_page.dart';
 import 'course_schedule_management_page.dart';
 import 'quick_add_course_dialog.dart';
-import 'timetable_grid.dart';
+import 'week_timetable_view.dart';
 import 'week_selector.dart';
 import '../database/app_database.dart';
 import '../models/schedule_models.dart';
@@ -222,6 +222,7 @@ class ScheduleHome extends StatefulWidget {
 }
 
 class _ScheduleHomeState extends State<ScheduleHome> {
+  final _weekController = WeekTimetableController();
   late Semester _selectedSemester;
   late int _selectedWeek;
   late DateTime _today;
@@ -299,9 +300,6 @@ class _ScheduleHomeState extends State<ScheduleHome> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 920;
-            final scheduled = _selectedSemester.scheduledCoursesForWeek(
-              _selectedWeek,
-            );
             return Column(
               children: [
                 _ScheduleControls(
@@ -311,16 +309,16 @@ class _ScheduleHomeState extends State<ScheduleHome> {
                   selectedSemester: _selectedSemester,
                   selectedWeek: _selectedWeek,
                   onSemesterChanged: _selectSemester,
-                  onWeekChanged: (week) => setState(() => _selectedWeek = week),
+                  onWeekChanged: _weekController.jumpToWeek,
                 ),
                 Expanded(
-                  child: TimetableGrid(
+                  child: WeekTimetableView(
+                    semester: _selectedSemester,
+                    controller: _weekController,
                     compact: compact,
-                    scheduled: scheduled,
-                    selectedWeek: _selectedWeek,
-                    weekDateRange: _selectedSemester.dateRangeForWeek(
-                      _selectedWeek,
-                    ),
+                    initialWeek: _selectedWeek,
+                    onWeekChanged: (week) =>
+                        setState(() => _selectedWeek = week),
                     today: _today,
                     onCourseTap: _showCourseDetails,
                     onEmptyCellTap: widget.onManualCourseSaved == null

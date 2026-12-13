@@ -8,7 +8,7 @@ import '../services/academic_course_page_recognizer.dart';
 import '../services/semester_importer.dart';
 import '../services/timetable_repository.dart';
 import 'academic_system_import.dart';
-import 'timetable_grid.dart';
+import 'week_timetable_view.dart';
 import 'week_selector.dart';
 
 class ImportSchedulePage extends StatefulWidget {
@@ -528,6 +528,7 @@ class _PreviewCard extends StatefulWidget {
 }
 
 class _PreviewCardState extends State<_PreviewCard> {
+  final _weekController = WeekTimetableController();
   int _selectedWeek = 1;
 
   @override
@@ -542,7 +543,6 @@ class _PreviewCardState extends State<_PreviewCard> {
   Widget build(BuildContext context) {
     final semester = widget.semester;
     final compact = MediaQuery.sizeOf(context).width < 760;
-    final scheduled = semester.scheduledCoursesForWeek(_selectedWeek);
     return _ImportSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,13 +561,16 @@ class _PreviewCardState extends State<_PreviewCard> {
             key: const ValueKey('preview-week-selector'),
             maxWeek: semester.maxWeek,
             selectedWeek: _selectedWeek,
-            onChanged: (week) => setState(() => _selectedWeek = week),
+            onChanged: _weekController.jumpToWeek,
           ),
           const SizedBox(height: 10),
-          TimetableGrid(
+          WeekTimetableView(
+            semester: semester,
+            controller: _weekController,
             compact: compact,
-            scheduled: scheduled,
-            weekDateRange: semester.dateRangeForWeek(_selectedWeek),
+            initialWeek: _selectedWeek,
+            embedded: true,
+            onWeekChanged: (week) => setState(() => _selectedWeek = week),
             onCourseTap: (course, session) =>
                 _showPreviewCourseDetails(context, course, session),
           ),

@@ -91,7 +91,7 @@ class _WeekSelectorState extends State<WeekSelector> {
                                   horizontal: 12,
                                 ),
                               ),
-                              onPressed: () {},
+                              onPressed: () => widget.onChanged(week),
                               child: Text('第$week周'),
                             )
                           : OutlinedButton(
